@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kwelly - Page Indisponible</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="kwelly.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #7921eb;
+            --primary-dark: #2d19e7;
+            --primary-light: #fff4e6;
+            --secondary: #ffd700;
+            --bg-main: #fafbfc;
+            --bg-card: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Particules d'arrière-plan */
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .particle:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            left: 10%;
+            top: 20%;
+            animation-delay: 0s;
+        }
+
+        .particle:nth-child(2) {
+            width: 60px;
+            height: 60px;
+            right: 10%;
+            top: 40%;
+            animation-delay: 1s;
+        }
+
+        .particle:nth-child(3) {
+            width: 100px;
+            height: 100px;
+            left: 50%;
+            top: 60%;
+            animation-delay: 2s;
+        }
+
+        .particle:nth-child(4) {
+            width: 50px;
+            height: 50px;
+            right: 30%;
+            bottom: 20%;
+            animation-delay: 1.5s;
+        }
+
+        .particle:nth-child(5) {
+            width: 70px;
+            height: 70px;
+            left: 20%;
+            bottom: 30%;
+            animation-delay: 0.5s;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 900px;
+            width: 90%;
+            padding: 30px 40px;
+            background: var(--bg-card);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.8s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .left-section {
+            text-align: center;
+        }
+
+        .right-section {
+            text-align: left;
+        }
+
+        .error-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, var(--primary-light) 0%, #fff 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            animation: float 3s ease-in-out infinite;
+            box-shadow: 0 10px 30px rgba(121, 33, 235, 0.2);
+        }
+
+        .error-code {
+            font-size: 80px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+            line-height: 1;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        p {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-3px);
+        }
+
+        .suggestions {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .suggestions h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 15px;
+        }
+
+        .suggestion-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+        }
+
+        .suggestion-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-main);
+            border-radius: var(--radius-md);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .suggestion-item:hover {
+            background: var(--primary-light);
+            transform: translateX(8px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .suggestion-item i {
+            font-size: 16px;
+            color: var(--primary);
+            width: 24px;
+            text-align: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, #0530f3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon {
+            font-size: 26px;
+            filter: drop-shadow(0 2px 4px rgba(121, 33, 235, 0.3));
+        }
+
+        .support-text {
+            margin-top: 20px;
+            padding: 14px;
+            background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+            border-radius: var(--radius-md);
+            border-left: 4px solid #0ea5e9;
+        }
+
+        .support-text i {
+            color: #0ea5e9;
+            margin-right: 6px;
+        }
+
+        .support-text p {
+            margin: 0;
+            font-size: 13px;
+            color: #0c4a6e;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 20px;
+                max-height: 95vh;
+            }
+
+            .content-wrapper {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+
+            .left-section,
+            .right-section {
+                text-align: center;
+            }
+
+            .error-code {
+                font-size: 60px;
+            }
+
+            .error-icon {
+                width: 80px;
+                height: 80px;
+                font-size: 50px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            p {
+                font-size: 14px;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .suggestion-list {
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px 16px;
+            }
+
+            .error-code {
+                font-size: 50px;
+            }
+
+            .error-icon {
+                width: 70px;
+                height: 70px;
+                font-size: 40px;
+            }
+
+            h1 {
+                font-size: 18px;
+            }
+
+            .logo {
+                font-size: 18px;
+            }
+
+            .logo-icon {
+                font-size: 24px;
+            }
+
+            .suggestion-item {
+                font-size: 13px;
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <div class="container">
+        <div class="logo">
+            <span class="logo-icon">🛍️</span>
+            <span>Kwelly</span>
+        </div>
+
+        <div class="content-wrapper">
+            <div class="left-section">
+                <div class="error-icon">
+                    😞
+                </div>
+
+                <div class="error-code">404</div>
+
+                <h1>Désolé, page indisponible</h1>
+                <p>
+                    La page que vous recherchez n'existe pas ou a été déplacée.
+                </p>
+
+                <div class="buttons">
+                    <a href="tableau2.html" class="btn btn-primary">
+                        <i class="fas fa-home"></i>
+                        Retour à l'accueil
+                    </a>
+                    <button class="btn btn-secondary" onclick="window.history.back()">
+                        <i class="fas fa-arrow-left"></i>
+                        Page précédente
+                    </button>
+                </div>
+            </div>
+
+            <div class="right-section">
+                <div class="suggestions">
+                    <h3>📌 Pages populaires</h3>
+                    <div class="suggestion-list">
+                        <a href="tableau2.html" class="suggestion-item">
+                            <i class="fas fa-home"></i>
+                            <span>Tableau de bord</span>
+                        </a>
+                        <a href="produit.html" class="suggestion-item">
+                            <i class="fas fa-box"></i>
+                            <span>Mes produits</span>
+                        </a>
+                        <a href="vente.html" class="suggestion-item">
+                            <i class="fas fa-shopping-bag"></i>
+                            <span>Mes ventes</span>
+                        </a>
+                        <a href="client.html" class="suggestion-item">
+                            <i class="fas fa-users"></i>
+                            <span>Mes clients</span>
+                        </a>
+                        <a href="parametres.html" class="suggestion-item">
+                            <i class="fas fa-sliders-h"></i>
+                            <span>Paramètres</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="support-text">
+                    <p>
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Besoin d'aide ?</strong> Contactez notre support si le problème persiste.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Animation de chargement
+        document.addEventListener('DOMContentLoaded', function() {
+            // Log l'erreur 404
+            console.log('Page 404 - URL:', window.location.href);
+            
+            // Suggestion intelligente basée sur l'URL
+            const path = window.location.pathname;
+            if (path.includes('product')) {
+                document.querySelector('h1').textContent = 'Produit introuvable';
+                document.querySelector('p').textContent = 'Le produit que vous recherchez n\'existe plus ou a été supprimé. Consultez notre catalogue pour découvrir nos produits disponibles.';
+            } else if (path.includes('order') || path.includes('vente')) {
+                document.querySelector('h1').textContent = 'Commande introuvable';
+                document.querySelector('p').textContent = 'La commande que vous recherchez n\'existe pas. Vérifiez votre historique de ventes pour plus d\'informations.';
+            }
+        });
+
+        // Ajouter des raccourcis clavier
+        document.addEventListener('keydown', function(e) {
+            // Échap pour retour arrière
+            if (e.key === 'Escape') {
+                window.history.back();
+            }
+            // H pour home
+            if (e.key === 'h' || e.key === 'H') {
+                window.location.href = 'tableau2.html';
+            }
+        });
+
+        // Créer des particules supplémentaires dynamiquement
+        function createParticles() {
+            const particles = document.querySelector('.particles');
+            for (let i = 0; i < 3; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.width = Math.random() * 50 + 30 + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 3 + 's';
+                particles.appendChild(particle);
+            }
+        }
+
+        createParticles();
+    </script>
+</body>
+</html>

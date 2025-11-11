@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kwelly - Marketplace</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="kwelly.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #7921eb;
+            --primary-dark: #2d19e7;
+            --primary-light: #fff4e6;
+            --secondary: #ffd700;
+            --bg-main: #fafbfc;
+            --bg-card: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #fafbfc 0%, #f0f2f5 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--bg-card);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .back-btn {
+            padding: 10px 20px;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .back-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .page-header h1 {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .page-header p {
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+
+        .filters-section {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 40px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .search-container {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .search-bar {
+            position: relative;
+            flex: 1;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 14px 48px 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(121, 33, 235, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .filter-chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .filter-chip {
+            padding: 10px 20px;
+            background: var(--bg-main);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-chip:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .filter-chip.active {
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .product-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .commission-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            box-shadow: var(--shadow-md);
+            z-index: 10;
+        }
+
+        .product-image {
+            width: 100%;
+            height: 240px;
+            background: linear-gradient(135deg, var(--bg-main) 0%, #e5e7eb 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .product-info {
+            padding: 20px;
+        }
+
+        .product-category {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .product-name {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            line-height: 1.4;
+            color: var(--text-primary);
+        }
+
+        .product-description {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            line-height: 1.6;
+            max-height: 60px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+
+        .product-pricing {
+            margin-bottom: 16px;
+            padding: 16px;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-radius: var(--radius-md);
+            border: 2px solid #86efac;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .price-row:last-child {
+            margin-bottom: 0;
+            padding-top: 8px;
+            border-top: 2px dashed #86efac;
+            font-weight: 700;
+        }
+
+        .price-label {
+            font-size: 13px;
+            color: #166534;
+        }
+
+        .price-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #166534;
+        }
+
+        .product-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .action-btn {
+            padding: 12px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+        }
+
+        .add-direct-btn {
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .add-direct-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .customize-btn {
+            background: var(--bg-main);
+            border: 2px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .customize-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 10;
+        }
+
+        .modal-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--bg-main);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 32px 24px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(121, 33, 235, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 240px;
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            overflow: hidden;
+            background: var(--bg-main);
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-preview-empty {
+            color: var(--text-secondary);
+            font-size: 48px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+        }
+
+        .empty-state i {
+            font-size: 80px;
+            color: var(--text-secondary);
+            opacity: 0.3;
+            margin-bottom: 24px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--bg-card);
+            padding: 16px 24px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); }
+            to { transform: translateX(0); }
+        }
+
+        .toast.active {
+            display: flex;
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+
+        @media (max-width: 768px) {
+            .products-grid {
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            }
+
+            .product-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header h1 {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                🛍️ <span>Kwelly Marketplace</span>
+            </div>
+            <a href="tableau2.html" class="back-btn">
+                <i class="fas fa-arrow-left"></i> Retour au tableau de bord
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>🎯 Marketplace Kwelly</h1>
+            <p>Ajoutez des produits à votre boutique et gagnez des commissions sur chaque vente</p>
+        </div>
+
+        <div class="filters-section">
+            <div class="search-container">
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="Rechercher un produit..." oninput="searchProducts()">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+            </div>
+            <div class="filter-chips">
+                <div class="filter-chip active" onclick="filterByCategory('all')">Tous</div>
+                <div class="filter-chip" onclick="filterByCategory('ebooks')">E-books</div>
+                <div class="filter-chip" onclick="filterByCategory('formations')">Formations</div>
+                <div class="filter-chip" onclick="filterByCategory('templates')">Templates</div>
+                <div class="filter-chip" onclick="filterByCategory('outils')">Outils</div>
+                <div class="filter-chip" onclick="filterByCategory('services')">Services</div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Chargement des produits...</p>
+        </div>
+
+        <div class="products-grid" id="productsGrid" style="display: none;"></div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <i class="fas fa-box-open"></i>
+            <h3>Aucun produit disponible</h3>
+            <p>Les produits de la marketplace apparaîtront ici</p>
+        </div>
+    </div>
+
+    <!-- Modal de personnalisation -->
+    <div class="modal" id="customizeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ Personnaliser le produit</h2>
+                <button class="modal-close" onclick="closeCustomizeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="customizeForm">
+                    <div class="form-group">
+                        <label>Image du produit</label>
+                        <div class="image-preview" id="imagePreview">
+                            <i class="fas fa-image image-preview-empty"></i>
+                        </div>
+                        <input type="url" id="customImage" placeholder="URL de l'image personnalisée (optionnel)">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Nom du produit *</label>
+                        <input type="text" id="customName" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Prix de vente (FCFA) *</label>
+                        <input type="number" id="customPrice" required min="0" step="100">
+                        <small style="color: var(--text-secondary); margin-top: 4px; display: block;">
+                            Prix minimum recommandé: <span id="minPrice">0</span> FCFA
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea id="customDescription" required></textarea>
+                    </div>
+
+                    <div style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); padding: 16px; border-radius: var(--radius-md); margin-bottom: 24px;">
+                        <h4 style="margin-bottom: 12px; color: #1e40af; font-size: 14px;">
+                            <i class="fas fa-info-circle"></i> Aperçu des revenus
+                        </h4>
+                        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #1e3a8a; margin-bottom: 6px;">
+                            <span>Prix de vente:</span>
+                            <strong id="previewSellPrice">0 FCFA</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #1e3a8a; margin-bottom: 6px;">
+                            <span>Commission (<span id="commissionRate">0</span>%):</span>
+                            <strong id="previewCommission">0 FCFA</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 14px; color: #1e3a8a; font-weight: 700; padding-top: 8px; border-top: 2px dashed #60a5fa;">
+                            <span>Votre gain:</span>
+                            <strong id="previewProfit" style="color: #059669;">0 FCFA</strong>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-plus-circle"></i>
+                        Ajouter à ma boutique
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage"></span>
+    </div>
+<script type="module">
+    // ============================================
+    // CONFIGURATION SUPABASE
+    // ============================================
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+    
+    const SUPABASE_URL = 'https://tdkuclefcepzlmoojslh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRka3VjbGVmY2Vwemxtb29qc2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NDc0MjgsImV4cCI6MjA3NzIyMzQyOH0.O2GDaUgospx0_rraJNBGmBLnVcOV16e1340sjGUZyk8';
+    
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    
+    // ============================================
+    // VARIABLES GLOBALES
+    // ============================================
+    let marketplaceProducts = [];
+    let currentShop = null;
+    let selectedProduct = null;
+    
+    // ============================================
+    // INITIALISATION
+    // ============================================
+    document.addEventListener('DOMContentLoaded', async () => {
+        console.log('✅ Initialisation Marketplace');
+        await initializeApp();
+        await loadMarketplaceProducts();
+        setupEventListeners();
+    });
+    
+    // ============================================
+    // INITIALISER L'APPLICATION
+    // ============================================
+    async function initializeApp() {
+        try {
+            // Récupérer shop_id depuis localStorage
+            const shopId = localStorage.getItem('shop_id');
+            
+            if (!shopId) {
+                console.error('❌ Aucune boutique trouvée');
+                showToast('Veuillez d\'abord créer une boutique dans les paramètres', 'error');
+                setTimeout(() => {
+                    window.location.href = 'parametre.html';
+                }, 2000);
+                return;
+            }
+            
+            // Charger les données de la boutique
+            const { data: shop, error } = await supabase
+                .from('shops')
+                .select('*')
+                .eq('id', shopId)
+                .single();
+            
+            if (error) {
+                console.error('❌ Erreur chargement boutique:', error);
+                showToast('Erreur de chargement de la boutique', 'error');
+                return;
+            }
+            
+            currentShop = shop;
+            console.log('✅ Boutique chargée:', shop.name);
+            
+        } catch (error) {
+            console.error('❌ Erreur initialisation:', error);
+            showToast('Erreur d\'initialisation', 'error');
+        }
+    }
+    
+    // ============================================
+    // CHARGER LES PRODUITS MARKETPLACE
+    // ============================================
+    async function loadMarketplaceProducts() {
+        try {
+            showLoading(true);
+    
+            const { data, error } = await supabase
+                .from('marketplace_products')
+                .select('*')
+                .eq('is_active', true)
+                .order('created_at', { ascending: false });
+    
+            if (error) {
+                console.error('❌ Erreur Supabase:', error);
+                throw error;
+            }
+    
+            marketplaceProducts = data || [];
+            console.log('✅ Produits marketplace chargés:', marketplaceProducts.length);
+    
+            if (marketplaceProducts.length === 0) {
+                console.log('ℹ️ Aucun produit dans marketplace_products');
+            }
+    
+            displayProducts(marketplaceProducts);
+        } catch (error) {
+            console.error('❌ Erreur chargement produits:', error);
+            showToast('Erreur de chargement: ' + error.message, 'error');
+            showEmptyState();
+        } finally {
+            showLoading(false);
+        }
+    }
+    
+    // ============================================
+    // AFFICHER LES PRODUITS
+    // ============================================
+    function displayProducts(productsToShow) {
+        const grid = document.getElementById('productsGrid');
+        const emptyState = document.getElementById('emptyState');
+    
+        if (!productsToShow || productsToShow.length === 0) {
+            if (grid) grid.style.display = 'none';
+            if (emptyState) {
+                emptyState.style.display = 'block';
+                emptyState.innerHTML = `
+                    <i class="fas fa-box-open"></i>
+                    <h3>Aucun produit disponible</h3>
+                    <p>Les produits de la marketplace apparaîtront ici</p>
+                    <p style="font-size: 14px; color: var(--text-secondary); margin-top: 12px;">
+                        💡 Astuce: Les administrateurs peuvent ajouter des produits via le dashboard admin
+                    </p>
+                `;
+            }
+            return;
+        }
+    
+        if (grid) {
+            grid.style.display = 'grid';
+            grid.innerHTML = '';
+        }
+        if (emptyState) emptyState.style.display = 'none';
+    
+        productsToShow.forEach(product => {
+            const card = createProductCard(product);
+            if (grid) grid.appendChild(card);
+        });
+    }
+    
+    // ============================================
+    // CRÉER UNE CARTE PRODUIT
+    // ============================================
+    function createProductCard(product) {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+    
+        const basePrice = parseFloat(product.base_price) || 0;
+        const commission = parseFloat(product.commission_percentage) || 0;
+        const minSellPrice = Math.round(basePrice * (1 + commission / 100));
+    
+        const categoryNames = {
+            'ebooks': 'E-books & Guides',
+            'formations': 'Formations en ligne',
+            'templates': 'Design & Templates',
+            'outils': 'Outils & Logiciels',
+            'services': 'Services & Consulting',
+            'autre': 'Autre'
+        };
+    
+        let icon = '📦';
+        if (product.type === 'course') icon = '🎓';
+        else if (product.type === 'service') icon = '💼';
+    
+        // Utiliser short_description en priorité, sinon description
+        const displayDescription = product.short_description || product.long_description || 'Aucune description disponible.';
+    
+        card.innerHTML = `
+            <div class="commission-badge">
+                💰 +${commission}% commission
+            </div>
+            <div class="product-image">
+                ${product.image_url ? 
+                    `<img src="${product.image_url}" alt="${product.name}" onerror="this.parentElement.innerHTML='${icon}'">` : 
+                    icon
+                }
+            </div>
+            <div class="product-info">
+                <div class="product-category">${categoryNames[product.category] || product.category || 'Autre'}</div>
+                <h3 class="product-name">${escapeHtml(product.name)}</h3>
+                <p class="product-description">${escapeHtml(displayDescription)}</p>
+                
+                <div class="product-pricing">
+                    <div class="price-row">
+                        <span class="price-label">Prix de base:</span>
+                        <span class="price-value">${formatCurrency(basePrice)}</span>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-label">Commission (${commission}%):</span>
+                        <span class="price-value">${formatCurrency(minSellPrice - basePrice)}</span>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-label">Prix min. recommandé:</span>
+                        <span class="price-value">${formatCurrency(minSellPrice)}</span>
+                    </div>
+                </div>
+    
+                <div class="product-actions">
+                    <button class="action-btn add-direct-btn" onclick="window.addProductDirectly('${product.id}')">
+                        <i class="fas fa-bolt"></i>
+                        Ajouter direct
+                    </button>
+                    <button class="action-btn customize-btn" onclick="window.openCustomizeModal('${product.id}')">
+                        <i class="fas fa-edit"></i>
+                        Personnaliser
+                    </button>
+                </div>
+            </div>
+        `;
+    
+        return card;
+    }
+    
+    // ============================================
+    // AJOUTER PRODUIT DIRECTEMENT
+    // ============================================
+    window.addProductDirectly = async function(productId) {
+        if (!currentShop) {
+            showToast('Erreur: Aucune boutique active', 'error');
+            return;
+        }
+    
+        const product = marketplaceProducts.find(p => p.id === productId);
+        if (!product) {
+            showToast('Produit introuvable', 'error');
+            return;
+        }
+    
+        const basePrice = parseFloat(product.base_price) || 0;
+        const commission = parseFloat(product.commission_percentage) || 0;
+        const sellPrice = Math.round(basePrice * (1 + commission / 100));
+    
+        try {
+            showToast('Ajout du produit...', 'success');
+    
+            // Vérifier si le produit existe déjà
+            const { data: existingProduct } = await supabase
+                .from('products')
+                .select('id')
+                .eq('shop_id', currentShop.id)
+                .eq('marketplace_product_id', product.id)
+                .maybeSingle();
+    
+            if (existingProduct) {
+                showToast('⚠️ Ce produit est déjà dans votre boutique', 'error');
+                return;
+            }
+    
+            // Préparer les données du produit
+            const productData = {
+                shop_id: currentShop.id,
+                marketplace_product_id: product.id,
+                name: product.name,
+                description: product.long_description || product.short_description || product.description || '',
+                short_description: product.short_description || (product.long_description ? product.long_description.substring(0, 200) : ''),
+                price: sellPrice,
+                category: product.category || 'autre',
+                type: product.type || 'product',
+                image_url: product.image_url || null,
+                cover_image: product.image_url || null,
+                is_active: true,
+                is_from_marketplace: true,
+                commission_percentage: commission,
+                base_price: basePrice,
+                files: product.files || [],
+                download_url: product.download_url || null,
+                stats: { sales: 0, views: 0, rating: 'Nouveau' }
+            };
+    
+            // Ajouter le produit
+            const { data, error } = await supabase
+                .from('products')
+                .insert([productData])
+                .select()
+                .single();
+    
+            if (error) throw error;
+    
+            console.log('✅ Produit ajouté:', data);
+            showToast('✅ Produit ajouté à votre boutique !', 'success');
+            
+            setTimeout(() => {
+                window.location.href = 'produit.html';
+            }, 1500);
+    
+        } catch (error) {
+            console.error('❌ Erreur ajout produit:', error);
+            showToast('Erreur: ' + error.message, 'error');
+        }
+    };
+    
+    // ============================================
+    // OUVRIR MODAL PERSONNALISATION
+    // ============================================
+    window.openCustomizeModal = function(productId) {
+        selectedProduct = marketplaceProducts.find(p => p.id === productId);
+        if (!selectedProduct) {
+            showToast('Produit introuvable', 'error');
+            return;
+        }
+    
+        const basePrice = parseFloat(selectedProduct.base_price) || 0;
+        const commission = parseFloat(selectedProduct.commission_percentage) || 0;
+        const minSellPrice = Math.round(basePrice * (1 + commission / 100));
+    
+        // Remplir le formulaire
+        document.getElementById('customName').value = selectedProduct.name;
+        document.getElementById('customPrice').value = minSellPrice;
+        document.getElementById('customDescription').value = selectedProduct.long_description || selectedProduct.description || '';
+        document.getElementById('customImage').value = selectedProduct.image_url || '';
+        document.getElementById('minPrice').textContent = formatCurrency(minSellPrice);
+        document.getElementById('commissionRate').textContent = commission;
+    
+        // Afficher l'image
+        const imagePreview = document.getElementById('imagePreview');
+        if (selectedProduct.image_url) {
+            imagePreview.innerHTML = `<img src="${selectedProduct.image_url}" alt="${selectedProduct.name}" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-image image-preview-empty\\'></i>'">`;
+        } else {
+            imagePreview.innerHTML = '<i class="fas fa-image image-preview-empty"></i>';
+        }
+    
+        updatePricePreview();
+    
+        // Ouvrir le modal
+        const modal = document.getElementById('customizeModal');
+        modal.classList.add('active');
+    };
+    
+    // ============================================
+    // FERMER MODAL PERSONNALISATION
+    // ============================================
+    window.closeCustomizeModal = function() {
+        const modal = document.getElementById('customizeModal');
+        modal.classList.remove('active');
+        selectedProduct = null;
+        
+        const form = document.getElementById('customizeForm');
+        if (form) form.reset();
+        
+        const imagePreview = document.getElementById('imagePreview');
+        if (imagePreview) {
+            imagePreview.innerHTML = '<i class="fas fa-image image-preview-empty"></i>';
+        }
+    };
+    
+    // ============================================
+    // SOUMETTRE PRODUIT PERSONNALISÉ
+    // ============================================
+    async function submitCustomizedProduct() {
+        if (!currentShop) {
+            showToast('Erreur: Aucune boutique active', 'error');
+            return;
+        }
+    
+        if (!selectedProduct) {
+            showToast('Erreur: Aucun produit sélectionné', 'error');
+            return;
+        }
+    
+        const customName = document.getElementById('customName').value.trim();
+        const customPrice = parseFloat(document.getElementById('customPrice').value);
+        const customDescription = document.getElementById('customDescription').value.trim();
+        const customImage = document.getElementById('customImage').value.trim();
+    
+        const basePrice = parseFloat(selectedProduct.base_price) || 0;
+        const commission = parseFloat(selectedProduct.commission_percentage) || 0;
+        const minSellPrice = Math.round(basePrice * (1 + commission / 100));
+    
+        // Validation
+        if (!customName) {
+            showToast('Veuillez entrer un nom de produit', 'error');
+            return;
+        }
+    
+        if (!customPrice || isNaN(customPrice)) {
+            showToast('Veuillez entrer un prix valide', 'error');
+            return;
+        }
+    
+        if (!customDescription) {
+            showToast('Veuillez entrer une description', 'error');
+            return;
+        }
+    
+        if (customPrice < minSellPrice) {
+            showToast(`Le prix doit être au minimum ${formatCurrency(minSellPrice)}`, 'error');
+            return;
+        }
+    
+        try {
+            showToast('Ajout du produit personnalisé...', 'success');
+    
+            // Vérifier si le produit existe déjà
+            const { data: existingProduct } = await supabase
+                .from('products')
+                .select('id')
+                .eq('shop_id', currentShop.id)
+                .eq('marketplace_product_id', selectedProduct.id)
+                .maybeSingle();
+    
+            if (existingProduct) {
+                showToast('⚠️ Ce produit est déjà dans votre boutique', 'error');
+                return;
+            }
+    
+            // Préparer les données du produit personnalisé
+            const productData = {
+                shop_id: currentShop.id,
+                marketplace_product_id: selectedProduct.id,
+                name: customName,
+                description: customDescription,
+                short_description: customDescription.substring(0, 200),
+                price: customPrice,
+                category: selectedProduct.category || 'autre',
+                type: selectedProduct.type || 'product',
+                image_url: customImage || selectedProduct.image_url || null,
+                cover_image: customImage || selectedProduct.image_url || null,
+                is_active: true,
+                is_from_marketplace: true,
+                commission_percentage: commission,
+                base_price: basePrice,
+                files: selectedProduct.files || [],
+                download_url: selectedProduct.download_url || null,
+                stats: { sales: 0, views: 0, rating: 'Nouveau' }
+            };
+    
+            // Ajouter le produit personnalisé
+            const { data, error } = await supabase
+                .from('products')
+                .insert([productData])
+                .select()
+                .single();
+    
+            if (error) throw error;
+    
+            console.log('✅ Produit personnalisé ajouté:', data);
+            showToast('✅ Produit personnalisé ajouté !', 'success');
+            closeCustomizeModal();
+            
+            setTimeout(() => {
+                window.location.href = 'produit.html';
+            }, 1500);
+    
+        } catch (error) {
+            console.error('❌ Erreur ajout produit:', error);
+            showToast('Erreur: ' + error.message, 'error');
+        }
+    }
+    
+    // ============================================
+    // METTRE À JOUR L'APERÇU DU PRIX
+    // ============================================
+    function updatePricePreview() {
+        if (!selectedProduct) return;
+    
+        const sellPriceInput = document.getElementById('customPrice');
+        const sellPrice = parseFloat(sellPriceInput.value) || 0;
+        const basePrice = parseFloat(selectedProduct.base_price) || 0;
+        const commission = parseFloat(selectedProduct.commission_percentage) || 0;
+        const minSellPrice = Math.round(basePrice * (1 + commission / 100));
+    
+        const commissionAmount = Math.max(0, sellPrice - basePrice);
+        const profit = commissionAmount;
+    
+        // Mettre à jour l'affichage
+        document.getElementById('previewSellPrice').textContent = formatCurrency(sellPrice);
+        document.getElementById('previewCommission').textContent = formatCurrency(commissionAmount);
+        document.getElementById('previewProfit').textContent = formatCurrency(profit);
+    
+        // Changer la couleur selon si le prix est valide
+        const profitElement = document.getElementById('previewProfit');
+        if (sellPrice < minSellPrice) {
+            sellPriceInput.style.borderColor = 'var(--danger)';
+            profitElement.style.color = 'var(--danger)';
+        } else {
+            sellPriceInput.style.borderColor = 'var(--success)';
+            profitElement.style.color = '#059669';
+        }
+    }
+    
+    // ============================================
+    // FILTRER PAR CATÉGORIE
+    // ============================================
+    window.filterByCategory = function(category) {
+        const chips = document.querySelectorAll('.filter-chip');
+        chips.forEach(chip => chip.classList.remove('active'));
+        event.target.classList.add('active');
+    
+        if (category === 'all') {
+            displayProducts(marketplaceProducts);
+        } else {
+            const filtered = marketplaceProducts.filter(p => p.category === category);
+            displayProducts(filtered);
+        }
+    };
+    
+    // ============================================
+    // RECHERCHER DES PRODUITS
+    // ============================================
+    window.searchProducts = function() {
+        const searchInput = document.getElementById('searchInput');
+        if (!searchInput) return;
+        
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        
+        if (!searchTerm) {
+            displayProducts(marketplaceProducts);
+            return;
+        }
+        
+        const filtered = marketplaceProducts.filter(p => 
+            (p.name && p.name.toLowerCase().includes(searchTerm)) ||
+            (p.short_description && p.short_description.toLowerCase().includes(searchTerm)) ||
+            (p.long_description && p.long_description.toLowerCase().includes(searchTerm)) ||
+            (p.description && p.description.toLowerCase().includes(searchTerm))
+        );
+        
+        displayProducts(filtered);
+    };
+    
+    // ============================================
+    // UTILITAIRES
+    // ============================================
+    
+    // Formater la devise
+    function formatCurrency(amount) {
+        if (amount === null || amount === undefined || isNaN(amount)) {
+            return '0 FCFA';
+        }
+        return new Intl.NumberFormat('fr-FR', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(amount) + ' FCFA';
+    }
+    
+    // Échapper le HTML pour éviter les injections XSS
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Afficher le chargement
+    function showLoading(show) {
+        const loading = document.getElementById('loading');
+        const grid = document.getElementById('productsGrid');
+        const emptyState = document.getElementById('emptyState');
+        
+        if (show) {
+            if (loading) loading.style.display = 'block';
+            if (grid) grid.style.display = 'none';
+            if (emptyState) emptyState.style.display = 'none';
+        } else {
+            if (loading) loading.style.display = 'none';
+        }
+    }
+    
+    // Afficher l'état vide
+    function showEmptyState() {
+        const loading = document.getElementById('loading');
+        const emptyState = document.getElementById('emptyState');
+        const grid = document.getElementById('productsGrid');
+        
+        if (loading) loading.style.display = 'none';
+        if (grid) grid.style.display = 'none';
+        if (emptyState) emptyState.style.display = 'block';
+    }
+    
+    // Afficher toast
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const icon = toast?.querySelector('i');
+    
+        if (!toast || !toastMessage) {
+            console.log('Toast:', message);
+            return;
+        }
+    
+        toastMessage.textContent = message;
+        toast.className = `toast ${type} active`;
+    
+        if (icon) {
+            icon.className = type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+        }
+    
+        setTimeout(() => {
+            toast.classList.remove('active');
+        }, 3000);
+    }
+    
+    // ============================================
+    // CONFIGURER LES EVENT LISTENERS
+    // ============================================
+    function setupEventListeners() {
+        // Formulaire de personnalisation
+        const customizeForm = document.getElementById('customizeForm');
+        if (customizeForm) {
+            customizeForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await submitCustomizedProduct();
+            });
+        }
+    
+        // Prix personnalisé
+        const customPrice = document.getElementById('customPrice');
+        if (customPrice) {
+            customPrice.addEventListener('input', updatePricePreview);
+        }
+    
+        // Image personnalisée
+        const customImage = document.getElementById('customImage');
+        if (customImage) {
+            customImage.addEventListener('input', (e) => {
+                const url = e.target.value.trim();
+                const imagePreview = document.getElementById('imagePreview');
+                if (!imagePreview) return;
+                
+                if (url) {
+                    imagePreview.innerHTML = `<img src="${url}" alt="Preview" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-image image-preview-empty\\'></i>'">`;
+                } else if (selectedProduct && selectedProduct.image_url) {
+                    imagePreview.innerHTML = `<img src="${selectedProduct.image_url}" alt="${selectedProduct.name}">`;
+                } else {
+                    imagePreview.innerHTML = '<i class="fas fa-image image-preview-empty"></i>';
+                }
+            });
+        }
+    
+        // Fermer modal en cliquant à l'extérieur
+        const customizeModal = document.getElementById('customizeModal');
+        if (customizeModal) {
+            customizeModal.addEventListener('click', (e) => {
+                if (e.target.id === 'customizeModal') {
+                    closeCustomizeModal();
+                }
+            });
+        }
+    
+        // Fermer modal avec Échap
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeCustomizeModal();
+            }
+        });
+    
+        // Recherche en temps réel
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', window.searchProducts);
+        }
+    }
+    
+    // ============================================
+    // LOG FINAL
+    // ============================================
+    console.log('✅ Marketplace script chargé et prêt');
+</script>
+</body>
+</html>

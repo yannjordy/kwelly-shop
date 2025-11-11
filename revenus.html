@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kwelly - Revenus</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="kwelly.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #7921eb;
+            --primary-dark: #2d19e7;
+            --primary-light: #fff4e6;
+            --secondary: #ffd700;
+            --bg-main: #fafbfc;
+            --bg-card: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 3px rgba(233, 15, 215, 0.08);
+            --shadow-md: 0 4px 12px rgba(137, 23, 160, 0.1);
+            --shadow-lg: 0 10px 30px rgba(16, 235, 216, 0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --orange: #ff6b00;
+            --mtn: #ffcc00;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #fafbfc 0%, #f0f2f5 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-10px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .header {
+            background: var(--bg-card);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, #0530f3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            filter: drop-shadow(0 2px 4px rgba(255, 107, 0, 0.3));
+        }
+
+        .preview-badge {
+            background: linear-gradient(135deg, #f0f0f0 0%, #e5e5e5 100%);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .back-btn {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            font-size: 18px;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+        }
+
+        .back-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-2px);
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-primary);
+            padding: 8px;
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 500px;
+            margin: 0 24px;
+            position: relative;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: var(--bg-main);
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.1);
+            background: white;
+        }
+
+        .search-bar::before {
+            content: '🔍';
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .icon-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .icon-btn.has-notification::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+        }
+
+        .profile-icon:hover {
+            transform: scale(1.1) rotate(5deg);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .page-container {
+            display: flex;
+            min-height: calc(100vh - 61px);
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--bg-card);
+            padding: 24px 0;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .sidebar.mobile-hidden {
+            transform: translateX(-100%);
+        }
+
+        .user-section {
+            padding: 12px 20px;
+            margin: 0 12px 24px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, var(--primary-light) 0%, #fff 100%);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: slideIn 0.5s ease;
+            position: relative;
+        }
+
+        .user-section:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .nav-item {
+            padding: 14px 24px;
+            margin: 4px 12px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary-light) 0%, #fff 100%);
+            color: var(--primary);
+            font-weight: 600;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+            backdrop-filter: blur(4px);
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        .container {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            animation: fadeIn 0.6s ease;
+        }
+
+        .page-header {
+            margin-bottom: 40px;
+            animation: slideIn 0.7s ease;
+        }
+
+        .page-header h1 {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
+        }
+
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .revenue-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .revenue-card {
+            background: var(--bg-card);
+            padding: 32px;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.03);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            animation: scaleIn 0.6s ease;
+        }
+
+        .revenue-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary) 0%, #ff8533 100%);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+            transform-origin: left;
+        }
+
+        .revenue-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        .revenue-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .revenue-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .revenue-value {
+            font-size: 42px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .revenue-subtext {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .commission-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 12px;
+        }
+
+        .withdrawal-section {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            margin-bottom: 40px;
+            animation: scaleIn 0.7s ease;
+        }
+
+        .withdrawal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .withdrawal-header h2 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .withdrawal-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #1e40af;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .form-section {
+            margin-bottom: 32px;
+        }
+
+        .form-section h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: var(--bg-main);
+            color: var(--text-primary);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(121, 33, 235, 0.1);
+            background: white;
+        }
+
+        .amount-input-wrapper {
+            position: relative;
+        }
+
+        .amount-input-wrapper::before {
+            content: 'FCFA';
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .amount-input-wrapper input {
+            padding-right: 70px;
+        }
+
+        .calculation-box {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 2px solid #86efac;
+            padding: 20px;
+            border-radius: 16px;
+            margin-top: 16px;
+        }
+
+        .calculation-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .calculation-row:last-child {
+            margin-bottom: 0;
+            padding-top: 12px;
+            border-top: 2px dashed #86efac;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .calculation-label {
+            color: #166534;
+            font-weight: 500;
+        }
+
+        .calculation-value {
+            color: #166534;
+            font-weight: 700;
+        }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .payment-method {
+            background: var(--bg-card);
+            border: 3px solid var(--border);
+            padding: 20px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+        }
+
+        .payment-method:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(121, 33, 235, 0.15);
+        }
+
+        .payment-method.active {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary-light) 0%, #fff 100%);
+            box-shadow: 0 8px 20px rgba(121, 33, 235, 0.2);
+        }
+
+        .payment-method.active::after {
+            content: '✓';
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 24px;
+            height: 24px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .payment-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+
+        .payment-method.orange .payment-icon {
+            color: var(--orange);
+        }
+
+        .payment-method.mtn .payment-icon {
+            color: var(--mtn);
+        }
+
+        .payment-method.bank .payment-icon {
+            color: var(--primary);
+        }
+
+        .payment-name {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text-primary);
+        }
+
+        .account-details {
+            display: none;
+            background: var(--bg-main);
+            padding: 24px;
+            border-radius: 16px;
+            margin-top: 24px;
+            border: 2px dashed var(--border);
+        }
+
+        .account-details.active {
+            display: block;
+            animation: slideIn 0.4s ease;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(121, 33, 235, 0.3);
+            margin-top: 32px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(121, 33, 235, 0.4);
+        }
+
+        .submit-btn:disabled {
+            background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .history-section {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            animation: scaleIn 0.8s ease;
+        }
+
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .history-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .filter-btn {
+            background: var(--bg-main);
+            border: 2px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 12px;
+        }
+
+        .history-table thead th {
+            text-align: left;
+            padding: 12px 16px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .history-table tbody tr {
+            background: var(--bg-main);
+            transition: all 0.3s ease;
+        }
+
+        .history-table tbody tr:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .history-table tbody td {
+            padding: 16px;
+        }
+
+        .history-table tbody tr td:first-child {
+            border-radius: 12px 0 0 12px;
+        }
+
+        .history-table tbody tr td:last-child {
+            border-radius: 0 12px 12px 0;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .status-badge.success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #065f46;
+        }
+
+        .status-badge.pending {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+        }
+
+        .status-badge.failed {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #991b1b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: scaleIn 0.3s ease;
+            text-align: center;
+        }
+
+        .modal-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .modal-icon.success {
+            color: var(--success);
+        }
+
+        .modal-icon.error {
+            color: var(--danger);
+        }
+
+        .modal h3 {
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .modal p {
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        .modal-btn {
+            padding: 12px 32px;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(121, 33, 235, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .header-left {
+                gap: 8px;
+            }
+
+            .search-bar {
+                display: none;
+            }
+
+            .header-right {
+                gap: 8px;
+            }
+
+            .icon-btn span {
+                display: none;
+            }
+
+            .preview-badge {
+                display: none;
+            }
+
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 61px;
+                height: calc(100vh - 61px);
+                z-index: 999;
+                background: var(--bg-card);
+            }
+
+            .sidebar.mobile-hidden {
+                transform: translateX(-100%);
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .container {
+                padding: 24px 16px;
+            }
+
+            .page-header h1 {
+                font-size: 32px;
+            }
+
+            .revenue-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .withdrawal-section,
+            .history-section {
+                padding: 24px;
+            }
+
+            .payment-methods {
+                grid-template-columns: 1fr;
+            }
+
+            .history-table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Chatbot Noah -->
+<div class="chat-widget">
+    <button class="chat-button" id="chatButton">
+        <span>🤖</span>
+        <div class="notification-badge" id="notificationBadge">1</div>
+    </button>
+    <div class="chat-window" id="chatWindow">
+        <!-- Contenu du chat -->
+    </div>
+</div>
+
+<!-- Inclure le fichier CSS et JS du chatbot -->
+<link rel="stylesheet" href="noah.css">
+<script src="noah.js"></script>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    
+    <div class="header">
+        <div class="header-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <button class="back-btn" onclick="window.location.href='tableau2.html'">←</button>
+            <div class="logo">
+                <span class="logo-icon">🛍️</span>
+                <span>Kwelly</span>
+            </div>
+            <span class="preview-badge">Preview</span>
+            <span style="color: var(--text-secondary); font-size: 14px; font-weight: 500;">Aperçu</span>
+        </div>
+        <div class="search-bar">
+            <input type="text" placeholder="Trouvez n'importe quoi : Appuyez sur ⌘K sur votre clavier">
+        </div>
+        <div class="header-right">
+            <button class="icon-btn" onclick="window.open('https://votre-boutique.com', '_blank')">
+                <span style="margin-right: 8px;">🪟</span>
+                <span>Visiter ma boutique</span>
+            </button>
+            <button class="icon-btn" onclick="copyLink()">
+                <i class="fas fa-copy"></i>
+            </button>
+            <button class="icon-btn has-notification" onclick="showNotifications()">
+                <i class="fas fa-bell"></i>
+            </button>
+            <button class="icon-btn" onclick="showApps()">
+                <i class="fas fa-th"></i>
+            </button>
+            <div class="profile-icon" onclick="showProfileMenu()">DB</div>
+        </div>
+    </div>
+
+    <div class="page-container">
+        <div class="sidebar" id="sidebar">
+            <div class="user-section" id="userSection">
+                <div class="user-avatar">K</div>
+                <div>
+                    <div style="font-weight: 700; font-size: 15px;">Kwelly</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Actif maintenant</div>
+                </div>
+            </div>
+            <a href="tableau2.html" class="nav-item">
+                <i class="fas fa-home"></i>
+                <span>Accueil</span>
+            </a>
+            <a href="vente.html" class="nav-item">
+                <i class="fas fa-shopping-bag"></i>
+                <span>Ventes</span>
+            </a>
+            <a href="produit.html" class="nav-item">
+                <i class="fas fa-box"></i>
+                <span>Produits</span>
+            </a>
+            <a href="client.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>Clients</span>
+            </a>
+            <a href="revenus.html" class="nav-item active">
+                <i class="fas fa-wallet"></i>
+                <span>Revenus</span>
+            </a>
+            <a href="statitique.html" class="nav-item">
+                <i class="fas fa-chart-bar"></i>
+                <span>Analytiques</span>
+            </a>
+            <a href="marketplace.html" class="nav-item">
+                <i class="fas fa-store"></i>
+                <span>Marketplace</span>
+            </a>
+            <a href="parametre.html" class="nav-item">
+                <i class="fas fa-sliders-h"></i>
+                <span>Paramètres</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-star"></i>
+                <span>Avis</span>
+            </a>
+            
+            <a href="indisponible.html" class="nav-item">
+                <i class="fas fa-plus-circle"></i>
+                <span>Plus</span>
+            </a>
+           
+            <a href="#" class="nav-item">
+                <i class="fas fa-question-circle"></i>
+                <span>Centre d'aide</span>
+            </a>
+        </div>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>💰 Mes Revenus</h1>
+            <p>Gérez vos revenus et effectuez vos retraits en toute simplicité</p>
+        </div>
+
+        <!-- Cards des revenus -->
+        <div class="revenue-grid">
+            <div class="revenue-card">
+                <div class="revenue-label">
+                    <i class="fas fa-coins"></i>
+                    Revenu Total (Brut)
+                </div>
+                <div class="revenue-value" id="totalRevenue">0 FCFA</div>
+                <div class="revenue-subtext">Avant commission</div>
+            </div>
+
+            <div class="revenue-card">
+                <div class="revenue-label">
+                    <i class="fas fa-wallet"></i>
+                    Revenu Net Disponible
+                </div>
+                <div class="revenue-value" id="netRevenue">0 FCFA</div>
+                <div class="revenue-subtext">Après commission de 10%</div>
+                <div class="commission-badge">
+                    <i class="fas fa-percentage"></i>
+                    Commission: 10%
+                </div>
+            </div>
+
+            <div class="revenue-card">
+                <div class="revenue-label">
+                    <i class="fas fa-hand-holding-usd"></i>
+                    Déjà Retiré
+                </div>
+                <div class="revenue-value" id="withdrawnAmount">0 FCFA</div>
+                <div class="revenue-subtext">Total des retraits effectués</div>
+            </div>
+        </div>
+
+        <!-- Section de retrait -->
+        <div class="withdrawal-section">
+            <div class="withdrawal-header">
+                <h2>🏦 Effectuer un Retrait</h2>
+                <div class="withdrawal-info">
+                    <i class="fas fa-info-circle"></i>
+                    Commission de base: 10%
+                </div>
+            </div>
+
+            <form id="withdrawalForm">
+                <div class="form-section">
+                    <h3>Montant du retrait</h3>
+                    <div class="form-group">
+                        <label>Entrez le montant que vous souhaitez retirer</label>
+                        <div class="amount-input-wrapper">
+                            <input type="number" id="withdrawAmount" placeholder="Ex: 50000" min="1000" step="100" required>
+                        </div>
+                        <div class="calculation-box" id="calculationBox" style="display: none;">
+                            <div class="calculation-row">
+                                <span class="calculation-label">Montant demandé:</span>
+                                <span class="calculation-value" id="requestedAmount">0 FCFA</span>
+                            </div>
+                            <div class="calculation-row">
+                                <span class="calculation-label">Commission (10%):</span>
+                                <span class="calculation-value" id="commissionAmount">0 FCFA</span>
+                            </div>
+                            <div class="calculation-row">
+                                <span class="calculation-label">Vous recevrez:</span>
+                                <span class="calculation-value" id="finalAmount">0 FCFA</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Méthode de paiement</h3>
+                    <div class="payment-methods">
+                        <div class="payment-method orange" data-method="orange">
+                            <div class="payment-icon">📱</div>
+                            <div class="payment-name">Orange Money</div>
+                        </div>
+                        <div class="payment-method mtn" data-method="mtn">
+                            <div class="payment-icon">📲</div>
+                            <div class="payment-name">MTN Mobile Money</div>
+                        </div>
+                        <div class="payment-method bank" data-method="bank">
+                            <div class="payment-icon">🏦</div>
+                            <div class="payment-name">Carte Bancaire</div>
+                        </div>
+                    </div>
+
+                    <!-- Détails du compte Orange Money -->
+                    <div class="account-details" id="orangeDetails">
+                        <div class="form-group">
+                            <label>Numéro Orange Money</label>
+                            <input type="tel" id="orangeNumber" placeholder="Ex: 6XXXXXXXX" pattern="[0-9]{9}">
+                        </div>
+                        <div class="form-group">
+                            <label>Nom du titulaire</label>
+                            <input type="text" id="orangeName" placeholder="Nom complet">
+                        </div>
+                    </div>
+
+                    <!-- Détails du compte MTN -->
+                    <div class="account-details" id="mtnDetails">
+                        <div class="form-group">
+                            <label>Numéro MTN Mobile Money</label>
+                            <input type="tel" id="mtnNumber" placeholder="Ex: 6XXXXXXXX" pattern="[0-9]{9}">
+                        </div>
+                        <div class="form-group">
+                            <label>Nom du titulaire</label>
+                            <input type="text" id="mtnName" placeholder="Nom complet">
+                        </div>
+                    </div>
+
+                    <!-- Détails carte bancaire -->
+                    <div class="account-details" id="bankDetails">
+                        <div class="form-group">
+                            <label>Numéro de carte</label>
+                            <input type="text" id="cardNumber" placeholder="XXXX XXXX XXXX XXXX" maxlength="19">
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label>Date d'expiration</label>
+                                <input type="text" id="cardExpiry" placeholder="MM/AA" maxlength="5">
+                            </div>
+                            <div class="form-group">
+                                <label>CVV</label>
+                                <input type="text" id="cardCvv" placeholder="XXX" maxlength="3">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Nom sur la carte</label>
+                            <input type="text" id="cardName" placeholder="Nom complet">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn" disabled>
+                    <i class="fas fa-paper-plane"></i> Soumettre la demande de retrait
+                </button>
+            </form>
+        </div>
+
+        <!-- Historique des retraits -->
+        <div class="history-section">
+            <div class="history-header">
+                <h2>📋 Historique des retraits</h2>
+                <button class="filter-btn">
+                    <i class="fas fa-filter"></i>
+                    Filtrer
+                </button>
+            </div>
+
+            <div id="historyContent">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <h3>Aucun retrait effectué</h3>
+                    <p>Vos retraits apparaîtront ici une fois effectués</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- Modal de confirmation -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <div class="modal-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3>Demande soumise avec succès!</h3>
+            <p>Votre demande de retrait a été soumise. Vous recevrez votre paiement sous 24-48h ouvrables.</p>
+            <button class="modal-btn" onclick="closeModal()">Compris</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentShop = null;
+        let selectedPaymentMethod = null;
+
+        // Données simulées (à remplacer par Supabase)
+        const revenueData = {
+            totalRevenue: 500000,
+            commission: 0.10,
+            withdrawnAmount: 0
+        };
+
+        const withdrawalHistory = [];
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', async () => {
+            await initializePage();
+            setupEventListeners();
+            updateRevenueDisplay();
+            updateWithdrawalHistory();
+        });
+
+        async function initializePage() {
+            // Initialiser avec Supabase
+            try {
+                const app = await window.KwellyAPI?.initializeApp();
+                if (app) {
+                    currentUser = app.user;
+                    currentShop = app.shop;
+                    await loadRevenueData();
+                }
+            } catch (error) {
+                console.error('Erreur initialisation:', error);
+            }
+        }
+
+        async function loadRevenueData() {
+            // Charger les données de revenus depuis Supabase
+            // À implémenter avec votre API Supabase
+            try {
+                // const data = await window.KwellyAPI.getRevenueData(currentShop.id);
+                // revenueData.totalRevenue = data.totalRevenue;
+                // revenueData.withdrawnAmount = data.withdrawnAmount;
+                // withdrawalHistory = data.history || [];
+            } catch (error) {
+                console.error('Erreur chargement revenus:', error);
+            }
+        }
+
+        function setupEventListeners() {
+            // Gestion du montant de retrait
+            const withdrawAmountInput = document.getElementById('withdrawAmount');
+            withdrawAmountInput.addEventListener('input', handleAmountChange);
+
+            // Gestion des méthodes de paiement
+            document.querySelectorAll('.payment-method').forEach(method => {
+                method.addEventListener('click', function() {
+                    selectPaymentMethod(this.dataset.method);
+                });
+            });
+
+            // Gestion du formulaire
+            document.getElementById('withdrawalForm').addEventListener('submit', handleWithdrawalSubmit);
+
+            // Formatage des inputs carte bancaire
+            const cardNumberInput = document.getElementById('cardNumber');
+            if (cardNumberInput) {
+                cardNumberInput.addEventListener('input', formatCardNumber);
+            }
+
+            const cardExpiryInput = document.getElementById('cardExpiry');
+            if (cardExpiryInput) {
+                cardExpiryInput.addEventListener('input', formatCardExpiry);
+            }
+        }
+
+        function updateRevenueDisplay() {
+            const netRevenue = revenueData.totalRevenue * (1 - revenueData.commission);
+            const availableBalance = netRevenue - revenueData.withdrawnAmount;
+
+            document.getElementById('totalRevenue').textContent = formatCurrency(revenueData.totalRevenue);
+            document.getElementById('netRevenue').textContent = formatCurrency(availableBalance);
+            document.getElementById('withdrawnAmount').textContent = formatCurrency(revenueData.withdrawnAmount);
+        }
+
+        function handleAmountChange(e) {
+            const amount = parseFloat(e.target.value) || 0;
+            const calculationBox = document.getElementById('calculationBox');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (amount > 0) {
+                const commission = amount * revenueData.commission;
+                const finalAmount = amount - commission;
+                const netRevenue = revenueData.totalRevenue * (1 - revenueData.commission);
+                const availableBalance = netRevenue - revenueData.withdrawnAmount;
+
+                // Afficher les calculs
+                document.getElementById('requestedAmount').textContent = formatCurrency(amount);
+                document.getElementById('commissionAmount').textContent = formatCurrency(commission);
+                document.getElementById('finalAmount').textContent = formatCurrency(finalAmount);
+                calculationBox.style.display = 'block';
+
+                // Vérifier si le montant est disponible
+                if (amount > availableBalance) {
+                    calculationBox.style.background = 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)';
+                    calculationBox.style.borderColor = '#fca5a5';
+                    submitBtn.disabled = true;
+                    
+                    // Ajouter un message d'erreur
+                    let errorMsg = calculationBox.querySelector('.error-message');
+                    if (!errorMsg) {
+                        errorMsg = document.createElement('div');
+                        errorMsg.className = 'error-message';
+                        errorMsg.style.color = '#991b1b';
+                        errorMsg.style.fontWeight = '700';
+                        errorMsg.style.marginTop = '12px';
+                        errorMsg.style.fontSize = '14px';
+                        calculationBox.appendChild(errorMsg);
+                    }
+                    errorMsg.textContent = `⚠️ Solde insuffisant! Disponible: ${formatCurrency(availableBalance)}`;
+                } else if (amount < 1000) {
+                    calculationBox.style.background = 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)';
+                    calculationBox.style.borderColor = '#fca5a5';
+                    submitBtn.disabled = true;
+                    
+                    let errorMsg = calculationBox.querySelector('.error-message');
+                    if (!errorMsg) {
+                        errorMsg = document.createElement('div');
+                        errorMsg.className = 'error-message';
+                        errorMsg.style.color = '#991b1b';
+                        errorMsg.style.fontWeight = '700';
+                        errorMsg.style.marginTop = '12px';
+                        errorMsg.style.fontSize = '14px';
+                        calculationBox.appendChild(errorMsg);
+                    }
+                    errorMsg.textContent = '⚠️ Montant minimum: 1000 FCFA';
+                } else {
+                    calculationBox.style.background = 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)';
+                    calculationBox.style.borderColor = '#86efac';
+                    const errorMsg = calculationBox.querySelector('.error-message');
+                    if (errorMsg) errorMsg.remove();
+                    
+                    // Activer le bouton si méthode sélectionnée
+                    if (selectedPaymentMethod) {
+                        submitBtn.disabled = false;
+                    }
+                }
+            } else {
+                calculationBox.style.display = 'none';
+                submitBtn.disabled = true;
+            }
+        }
+
+        function selectPaymentMethod(method) {
+            selectedPaymentMethod = method;
+            
+            // Mettre à jour l'affichage
+            document.querySelectorAll('.payment-method').forEach(m => {
+                m.classList.remove('active');
+            });
+            document.querySelector(`[data-method="${method}"]`).classList.add('active');
+
+            // Afficher les détails correspondants
+            document.querySelectorAll('.account-details').forEach(detail => {
+                detail.classList.remove('active');
+            });
+            document.getElementById(`${method}Details`).classList.add('active');
+
+            // Vérifier si on peut activer le bouton
+            const amount = parseFloat(document.getElementById('withdrawAmount').value) || 0;
+            const submitBtn = document.getElementById('submitBtn');
+            if (amount >= 1000) {
+                submitBtn.disabled = false;
+            }
+        }
+
+        function formatCardNumber(e) {
+            let value = e.target.value.replace(/\s/g, '');
+            let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+            e.target.value = formattedValue;
+        }
+
+        function formatCardExpiry(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length >= 2) {
+                value = value.slice(0, 2) + '/' + value.slice(2, 4);
+            }
+            e.target.value = value;
+        }
+
+        async function handleWithdrawalSubmit(e) {
+            e.preventDefault();
+
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const commission = amount * revenueData.commission;
+            const finalAmount = amount - commission;
+
+            // Récupérer les détails du compte selon la méthode
+            let accountDetails = {};
+            
+            if (selectedPaymentMethod === 'orange') {
+                accountDetails = {
+                    number: document.getElementById('orangeNumber').value,
+                    name: document.getElementById('orangeName').value
+                };
+            } else if (selectedPaymentMethod === 'mtn') {
+                accountDetails = {
+                    number: document.getElementById('mtnNumber').value,
+                    name: document.getElementById('mtnName').value
+                };
+            } else if (selectedPaymentMethod === 'bank') {
+                accountDetails = {
+                    cardNumber: document.getElementById('cardNumber').value,
+                    cardExpiry: document.getElementById('cardExpiry').value,
+                    cardCvv: document.getElementById('cardCvv').value,
+                    cardName: document.getElementById('cardName').value
+                };
+            }
+
+            // Validation
+            if (!validateAccountDetails(accountDetails)) {
+                alert('Veuillez remplir tous les champs requis');
+                return;
+            }
+
+            // Créer la demande de retrait
+            const withdrawal = {
+                id: Date.now(),
+                user_id: currentUser?.id || 'demo_user',
+                shop_id: currentShop?.id || 'demo_shop',
+                amount: amount,
+                commission: commission,
+                finalAmount: finalAmount,
+                paymentMethod: selectedPaymentMethod,
+                accountDetails: accountDetails,
+                status: 'pending',
+                createdAt: new Date().toISOString(),
+                processedAt: null
+            };
+
+            try {
+                // Sauvegarder dans Supabase
+                // await window.KwellyAPI.createWithdrawal(withdrawal);
+                
+                // Simulation: ajouter à l'historique local
+                withdrawalHistory.unshift(withdrawal);
+                revenueData.withdrawnAmount += amount;
+
+                // Mettre à jour l'affichage
+                updateRevenueDisplay();
+                updateWithdrawalHistory();
+
+                // Réinitialiser le formulaire
+                document.getElementById('withdrawalForm').reset();
+                document.getElementById('calculationBox').style.display = 'none';
+                document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('active'));
+                document.querySelectorAll('.account-details').forEach(d => d.classList.remove('active'));
+                selectedPaymentMethod = null;
+                document.getElementById('submitBtn').disabled = true;
+
+                // Afficher le modal de confirmation
+                document.getElementById('confirmModal').classList.add('active');
+
+                // ** ICI: Intégrer l'API Flutterwave **
+                // await processFlutterwavePayment(withdrawal);
+
+            } catch (error) {
+                console.error('Erreur lors du retrait:', error);
+                alert('Une erreur est survenue. Veuillez réessayer.');
+            }
+        }
+
+        function validateAccountDetails(details) {
+            if (selectedPaymentMethod === 'orange' || selectedPaymentMethod === 'mtn') {
+                return details.number && details.name && details.number.length === 9;
+            } else if (selectedPaymentMethod === 'bank') {
+                return details.cardNumber && details.cardExpiry && details.cardCvv && details.cardName;
+            }
+            return false;
+        }
+
+        function updateWithdrawalHistory() {
+            const historyContent = document.getElementById('historyContent');
+            
+            if (withdrawalHistory.length === 0) {
+                historyContent.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <h3>Aucun retrait effectué</h3>
+                        <p>Vos retraits apparaîtront ici une fois effectués</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const tableHTML = `
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Montant demandé</th>
+                            <th>Commission</th>
+                            <th>Montant reçu</th>
+                            <th>Méthode</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${withdrawalHistory.map(w => `
+                            <tr>
+                                <td>${formatDate(w.createdAt)}</td>
+                                <td><strong>${formatCurrency(w.amount)}</strong></td>
+                                <td style="color: var(--warning);">${formatCurrency(w.commission)}</td>
+                                <td style="color: var(--success); font-weight: 700;">${formatCurrency(w.finalAmount)}</td>
+                                <td>${getPaymentMethodName(w.paymentMethod)}</td>
+                                <td>${getStatusBadge(w.status)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            historyContent.innerHTML = tableHTML;
+        }
+
+        function getPaymentMethodName(method) {
+            const names = {
+                'orange': '📱 Orange Money',
+                'mtn': '📲 MTN MoMo',
+                'bank': '🏦 Carte Bancaire'
+            };
+            return names[method] || method;
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'pending': '<span class="status-badge pending"><i class="fas fa-clock"></i> En attente</span>',
+                'success': '<span class="status-badge success"><i class="fas fa-check"></i> Complété</span>',
+                'failed': '<span class="status-badge failed"><i class="fas fa-times"></i> Échoué</span>'
+            };
+            return badges[status] || status;
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('fr-FR', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount) + ' FCFA';
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return new Intl.DateTimeFormat('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).format(date);
+        }
+
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+
+        // Fermer modal en cliquant sur l'overlay
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Fonctions header
+        function copyLink() {
+            navigator.clipboard.writeText('https://kwelly.com/ma-boutique');
+            alert('Lien copié dans le presse-papiers !');
+        }
+
+        function showNotifications() {
+            alert('Aucune nouvelle notification');
+        }
+
+        function showApps() {
+            alert('Menu applications à venir...');
+        }
+
+        function showProfileMenu() {
+            alert('Menu profil à venir...');
+        }
+
+        // Menu toggle pour mobile
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('mobile-hidden');
+            sidebarOverlay.classList.toggle('active');
+        });
+
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.add('mobile-hidden');
+            sidebarOverlay.classList.remove('active');
+        });
+
+        // Fermer la sidebar en mobile lors du clic sur un lien
+        const navItems = document.querySelectorAll('.nav-item');
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                if (window.innerWidth <= 992) {
+                    sidebar.classList.add('mobile-hidden');
+                    sidebarOverlay.classList.remove('active');
+                }
+            });
+        });
+
+        // Initialiser la sidebar comme cachée sur mobile
+        if (window.innerWidth <= 992) {
+            sidebar.classList.add('mobile-hidden');
+        }
+
+        // Gérer le resize de la fenêtre
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 992) {
+                sidebar.classList.remove('mobile-hidden');
+                sidebarOverlay.classList.remove('active');
+            } else {
+                sidebar.classList.add('mobile-hidden');
+            }
+        });
+
+        // ** ZONE D'INTÉGRATION FLUTTERWAVE **
+        // Décommenter et configurer avec vos clés API
+        
+        async function processFlutterwavePayment(withdrawal) {
+            try {
+                const response = await fetch('YOUR_FLUTTERWAVE_API_ENDPOINT', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer YOUR_SECRET_KEY',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        account_bank: getFlutterwaveBankCode(withdrawal.paymentMethod),
+                        account_number: withdrawal.accountDetails.number || withdrawal.accountDetails.cardNumber,
+                        amount: withdrawal.finalAmount,
+                        currency: 'XAF', // FCFA
+                        narration: 'Kwelly Withdrawal',
+                        reference: `KW-${withdrawal.id}`,
+                        callback_url: 'YOUR_CALLBACK_URL',
+                        debit_currency: 'XAF'
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    console.log('Paiement traité avec succès:', result);
+   
+                } else {
+                    console.error('Erreur paiement:', result);
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error('Erreur Flutterwave:', error);
+                throw error;
+            }
+        }
+
+        function getFlutterwaveBankCode(method) {
+            // Retourner le code banque selon la méthode
+            // Voir documentation Flutterwave pour les codes
+            const codes = {
+                'orange': 'ORANGE_CM',
+                'mtn': 'MTN_CM',
+                'bank': 'CARD' // Pour carte bancaire
+            };
+            return codes[method];
+        }
+        */
+    </script>
+</body>
+</html>

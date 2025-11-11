@@ -1,0 +1,24 @@
+column_name,data_type,is_nullable,column_default
+id,bigint,NO,nextval('orders_id_seq'::regclass)
+order_number,text,NO,null
+shop_id,uuid,YES,null
+customer_id,bigint,YES,null
+customer_name,text,NO,null
+customer_email,text,YES,null
+customer_phone,text,YES,null
+total_amount,numeric,NO,null
+commission_rate,numeric,YES,10.00
+commission_amount,numeric,NO,null
+net_amount,numeric,NO,null
+status,text,YES,'pending'::text
+payment_method,text,YES,null
+items,jsonb,NO,'[]'::jsonb
+notes,text,YES,null
+created_at,timestamp with time zone,YES,now()
+updated_at,timestamp with time zone,YES,now()
+amount,numeric,YES,null
+currency,character varying,YES,'XAF'::character varying
+customer_info,jsonb,YES,null
+payment_info,jsonb,YES,null
+product_id,uuid,YES,null
+product_name,text,YES,null

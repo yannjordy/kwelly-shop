@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noah</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #7921eb;
+            --primary-dark: #5a19b8;
+            --secondary: #ff8533;
+            --bg-chat: #ffffff;
+            --bg-message: #f0f2f5;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border: #e5e7eb;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #fafbfc 0%, #f0f2f5 100%);
+            padding: 20px;
+        }
+
+        /* Widget flottant */
+        .chat-widget {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+        }
+
+        .chat-button {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chat-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 48px rgba(121, 33, 235, 0.4);
+        }
+
+        .chat-button.active {
+            transform: scale(0.9);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 20px;
+            height: 20px;
+            background: #ef4444;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .notification-badge.show {
+            display: flex;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Fenêtre de chat */
+        .chat-window {
+            position: fixed;
+            bottom: 100px;
+            right: 24px;
+            width: 400px;
+            max-width: calc(100vw - 48px);
+            height: 600px;
+            max-height: calc(100vh - 140px);
+            background: var(--bg-chat);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+            z-index: 9998;
+        }
+
+        .chat-window.show {
+            display: flex;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Header du chat */
+        .chat-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+
+        .chat-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .chat-info {
+            flex: 1;
+        }
+
+        .chat-name {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .chat-status {
+            font-size: 13px;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .close-chat {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            color: white;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .close-chat:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        /* Messages */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .message-content {
+            max-width: 70%;
+        }
+
+        .message-bubble {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            line-height: 1.5;
+            font-size: 14px;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            padding: 0 8px;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 16px;
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-8px);
+                opacity: 1;
+            }
+        }
+
+        /* Suggestions rapides */
+        .quick-replies {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .quick-reply-btn {
+            background: white;
+            border: 2px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+        }
+
+        .quick-reply-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(121, 33, 235, 0.15);
+        }
+
+        /* Input */
+        .chat-input {
+            padding: 16px;
+            background: white;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(121, 33, 235, 0.1);
+        }
+
+        .send-button {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .send-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(121, 33, 235, 0.3);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .chat-window {
+                right: 0;
+                left: 0;
+                bottom: 0;
+                width: 100%;
+                max-width: 100%;
+                height: 100%;
+                max-height: 100vh;
+                border-radius: 0;
+            }
+
+            .chat-widget {
+                bottom: 16px;
+                right: 16px;
+            }
+
+            .chat-button {
+                width: 56px;
+                height: 56px;
+                font-size: 24px;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Widget de chat -->
+    <div class="chat-widget">
+        <button class="chat-button" id="chatButton">
+            <span>🤖</span>
+            <div class="notification-badge" id="notificationBadge">1</div>
+        </button>
+
+        <div class="chat-window" id="chatWindow">
+            <div class="chat-header">
+                <div class="chat-avatar">🤖</div>
+                <div class="chat-info">
+                    <div class="chat-name">Noah</div>
+                    <div class="chat-status">
+                        <span class="status-dot"></span>
+                        <span>Assistant Kwelly disponible</span>
+                    </div>
+                </div>
+                <button class="close-chat" id="closeChat">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <!-- Messages seront ajoutés ici -->
+            </div>
+
+            <div class="chat-input">
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    placeholder="Posez-moi une question..."
+                    autocomplete="off"
+                >
+                <button class="send-button" id="sendButton">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration du chatbot
+        const chatButton = document.getElementById('chatButton');
+        const chatWindow = document.getElementById('chatWindow');
+        const closeChat = document.getElementById('closeChat');
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const notificationBadge = document.getElementById('notificationBadge');
+
+        let conversationHistory = [];
+
+        // Base de connaissances Noah
+        const knowledgeBase = {
+            greetings: ['bonjour', 'salut', 'hey', 'hello', 'bonsoir', 'coucou'],
+            
+            responses: {
+                welcome: {
+                    text: "👋 Bonjour ! Je suis Noah, votre assistant Kwelly. Je suis là pour vous aider à comprendre comment fonctionne Kwelly et comment gagner de l'argent avec vos produits digitaux !",
+                    quickReplies: [
+                        "Comment ça marche ?",
+                        "Comment gagner de l'argent ?",
+                        "Les commissions"
+                    ]
+                },
+                
+                howItWorks: {
+                    text: "🚀 Kwelly est une plateforme simple :\n\n✅ Créez votre boutique en ligne\n✅ Ajoutez vos produits digitaux (ebooks, formations, templates...)\n✅ Partagez votre lien unique\n✅ Recevez vos paiements automatiquement\n\nTout est automatisé ! Les clients achètent, reçoivent leurs fichiers instantanément, et vous êtes payé.",
+                    quickReplies: [
+                        "Quels produits vendre ?",
+                        "Les paiements",
+                        "Créer ma boutique"
+                    ]
+                },
+                
+                earning: {
+                    text: "💰 Gagner de l'argent avec Kwelly :\n\n1️⃣ Vendez VOS produits digitaux (100% de contrôle)\n2️⃣ Utilisez la Marketplace (vendez des produits d'autres créateurs)\n3️⃣ Créez des sites web pour vos clients\n\n📊 Vous gardez 90% de chaque vente (commission Kwelly : 10%)\n💵 Retraits disponibles 24-48h après la vente",
+                    quickReplies: [
+                        "La Marketplace",
+                        "Les retraits",
+                        "Calculer mes revenus"
+                    ]
+                },
+                
+                commission: {
+                    text: "💳 Commission Kwelly : 10% par vente\n\nExemple :\n• Votre produit : 10,000 FCFA\n• Commission : 1,000 FCFA\n• Vous recevez : 9,000 FCFA\n\n✨ Cette commission couvre :\n- L'hébergement de vos fichiers\n- Les paiements sécurisés\n- Le support client\n- Les mises à jour de la plateforme",
+                    quickReplies: [
+                        "Méthodes de retrait",
+                        "Délais de paiement",
+                        "Créer un produit"
+                    ]
+                },
+                
+                products: {
+                    text: "📦 Produits que vous pouvez vendre :\n\n📚 E-books et guides\n🎓 Formations en ligne\n🎨 Templates et designs\n💻 Logiciels et outils\n🎵 Musique et audio\n🎬 Vidéos et cours\n📊 Tableurs et documents\n\nTout produit numérique que vous créez !",
+                    quickReplies: [
+                        "Ajouter un produit",
+                        "Prix recommandés",
+                        "Marketplace"
+                    ]
+                },
+                
+                marketplace: {
+                    text: "🏪 La Marketplace Kwelly :\n\nVendez des produits d'AUTRES créateurs et gagnez une commission !\n\n💡 Comment ça marche :\n1. Parcourez les produits disponibles\n2. Ajoutez-les à votre boutique\n3. Définissez votre commission (en plus des 10% Kwelly)\n4. Vendez et gagnez !\n\n🎯 Le créateur original gère le fichier, vous gérez la vente.",
+                    quickReplies: [
+                        "Voir la Marketplace",
+                        "Commission Marketplace",
+                        "Mes revenus"
+                    ]
+                },
+                
+                withdrawal: {
+                    text: "💸 Retrait de vos revenus :\n\n📱 Méthodes disponibles :\n• Orange Money\n• MTN Mobile Money\n• Virement bancaire\n\n⏱️ Délais : 24-48h ouvrables\n💵 Minimum : 1,000 FCFA\n✅ Aucun frais de retrait supplémentaire",
+                    quickReplies: [
+                        "Faire un retrait",
+                        "Historique des retraits",
+                        "Mes revenus"
+                    ]
+                },
+                
+                website: {
+                    text: "🌐 Sites web avec Kwelly :\n\nCréez des sites vitrines ou e-commerce pour vos clients !\n\n✨ Fonctionnalités :\n• Templates modernes\n• Responsive design\n• Paiements intégrés\n• Gestion simplifiée\n\n💰 Service additionnel pour augmenter vos revenus !",
+                    quickReplies: [
+                        "Créer un site",
+                        "Tarifs sites web",
+                        "Exemples"
+                    ]
+                },
+                
+                support: {
+                    text: "🆘 Besoin d'aide ?\n\n📧 Email : support@kwelly.com\n💬 Chat en direct (bientôt)\n📱 WhatsApp : +237 6XX XX XX XX\n\n📚 Ressources :\n• Centre d'aide\n• Tutoriels vidéo\n• Documentation\n• Communauté",
+                    quickReplies: [
+                        "Tutoriels vidéo",
+                        "Rejoindre la communauté",
+                        "FAQ"
+                    ]
+                }
+            }
+        };
+
+        // Initialisation
+        function init() {
+            displayMessage('assistant', knowledgeBase.responses.welcome.text, knowledgeBase.responses.welcome.quickReplies);
+            
+            // Afficher notification après 3 secondes
+            setTimeout(() => {
+                if (!chatWindow.classList.contains('show')) {
+                    notificationBadge.classList.add('show');
+                }
+            }, 3000);
+        }
+
+        // Toggle chat
+        chatButton.addEventListener('click', () => {
+            chatWindow.classList.toggle('show');
+            chatButton.classList.toggle('active');
+            notificationBadge.classList.remove('show');
+            
+            if (chatWindow.classList.contains('show')) {
+                messageInput.focus();
+                scrollToBottom();
+            }
+        });
+
+        closeChat.addEventListener('click', () => {
+            chatWindow.classList.remove('show');
+            chatButton.classList.remove('active');
+        });
+
+        // Envoyer message
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Afficher message utilisateur
+            displayMessage('user', message);
+            messageInput.value = '';
+
+            // Réponse de Noah
+            setTimeout(() => {
+                showTypingIndicator();
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    const response = getResponse(message);
+                    displayMessage('assistant', response.text, response.quickReplies);
+                }, 1500);
+            }, 500);
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Afficher message
+        function displayMessage(type, text, quickReplies = []) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const now = new Date();
+            const time = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+            messageDiv.innerHTML = `
+                ${type === 'assistant' ? '<div class="message-avatar">🤖</div>' : ''}
+                ${type === 'user' ? '<div class="message-avatar">👤</div>' : ''}
+                <div class="message-content">
+                    <div class="message-bubble">${text.replace(/\n/g, '<br>')}</div>
+                    <div class="message-time">${time}</div>
+                    ${quickReplies.length > 0 ? `
+                        <div class="quick-replies">
+                            ${quickReplies.map(reply => `
+                                <button class="quick-reply-btn" onclick="handleQuickReply('${reply}')">${reply}</button>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+            
+            conversationHistory.push({ type, text, time });
+        }
+
+        // Indicateur de frappe
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(typingDiv);
+            scrollToBottom();
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        // Réponses intelligentes
+        function getResponse(message) {
+            const msg = message.toLowerCase();
+
+            // Salutations
+            if (knowledgeBase.greetings.some(greeting => msg.includes(greeting))) {
+                return knowledgeBase.responses.welcome;
+            }
+
+            // Comment ça marche
+            if (msg.includes('comment') && (msg.includes('marche') || msg.includes('fonctionne'))) {
+                return knowledgeBase.responses.howItWorks;
+            }
+
+            // Gagner de l'argent
+            if (msg.includes('gagner') || msg.includes('argent') || msg.includes('revenu')) {
+                return knowledgeBase.responses.earning;
+            }
+
+            // Commission
+            if (msg.includes('commission') || msg.includes('frais') || msg.includes('pourcentage')) {
+                return knowledgeBase.responses.commission;
+            }
+
+            // Produits
+            if (msg.includes('produit') || msg.includes('vendre') || msg.includes('ebook') || msg.includes('formation')) {
+                return knowledgeBase.responses.products;
+            }
+
+            // Marketplace
+            if (msg.includes('marketplace') || msg.includes('marché')) {
+                return knowledgeBase.responses.marketplace;
+            }
+
+            // Retrait
+            if (msg.includes('retrait') || msg.includes('paiement') || msg.includes('orange') || msg.includes('mtn')) {
+                return knowledgeBase.responses.withdrawal;
+            }
+
+            // Site web
+            if (msg.includes('site') || msg.includes('web')) {
+                return knowledgeBase.responses.website;
+            }
+
+            // Support
+            if (msg.includes('aide') || msg.includes('support') || msg.includes('contact')) {
+                return knowledgeBase.responses.support;
+            }
+
+            // Réponse par défaut
+            return {
+                text: "🤔 Je ne suis pas sûr de comprendre. Voici ce que je peux vous expliquer :",
+                quickReplies: [
+                    "Comment ça marche ?",
+                    "Gagner de l'argent",
+                    "Les produits",
+                    "Support"
+                ]
+            };
+        }
+
+        // Réponses rapides
+        window.handleQuickReply = function(reply) {
+            messageInput.value = reply;
+            sendMessage();
+        };
+
+        // Scroll automatique
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Démarrage
+        init();
+    </script>
+</body>
+</html>

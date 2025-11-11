@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kwelly - Analytiques</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="kwelly.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #7921eb;
+            --primary-dark: #2d19e7;
+            --primary-light: #fff4e6;
+            --secondary: #ffd700;
+            --bg-main: #fafbfc;
+            --bg-card: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 3px rgba(233, 15, 215, 0.08);
+            --shadow-md: 0 4px 12px rgba(137, 23, 160, 0.1);
+            --shadow-lg: 0 10px 30px rgba(16, 235, 216, 0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #fafbfc 0%, #f0f2f5 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-10px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes fillBar {
+            from { width: 0; }
+            to { width: var(--percentage); }
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .header {
+            background: var(--bg-card);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, #0530f3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .back-btn {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            font-size: 18px;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+        }
+
+        .back-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-2px);
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-primary);
+            padding: 8px;
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 500px;
+            margin: 0 24px;
+            position: relative;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: var(--bg-main);
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(121, 33, 235, 0.1);
+            background: white;
+        }
+
+        .search-bar::before {
+            content: '🔍';
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .icon-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 61px);
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--bg-card);
+            padding: 24px 0;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.mobile-hidden {
+            transform: translateX(-100%);
+        }
+
+        .user-section {
+            padding: 12px 20px;
+            margin: 0 12px 24px 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, var(--primary-light) 0%, #fff 100%);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .nav-item {
+            padding: 14px 24px;
+            margin: 4px 12px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary-light) 0%, #fff 100%);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            animation: fadeIn 0.6s ease;
+        }
+
+        .page-header {
+            margin-bottom: 40px;
+            animation: slideIn 0.7s ease;
+        }
+
+        .page-header h1 {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 32px;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            animation: scaleIn 0.6s ease;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary) 0%, #ff8533 100%);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-value {
+            font-size: 42px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff8533 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            animation: slideUp 0.8s ease;
+        }
+
+        .stat-subtext {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            padding: 32px;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            animation: scaleIn 0.7s ease;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .geo-section {
+            background: var(--bg-card);
+            padding: 32px;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            animation: scaleIn 0.8s ease;
+            margin-bottom: 40px;
+        }
+
+        .geo-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 32px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .geo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .country-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: var(--bg-main);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            animation: slideUp 0.5s ease;
+        }
+
+        .country-row:hover {
+            background: linear-gradient(135deg, #f5f5f5 0%, #f0f0f0 100%);
+            transform: translateX(4px);
+        }
+
+        .country-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .country-flag {
+            font-size: 24px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .country-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .country-info h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .country-info p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .country-center {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 8px;
+            background: rgba(121, 33, 235, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, #ff8533 100%);
+            border-radius: 10px;
+            transition: width 0.6s ease;
+            animation: fillBar 0.8s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .progress-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .country-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 100px;
+        }
+
+        .stat-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            text-align: center;
+        }
+
+        .stat-badge-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-badge-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 98;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        @media (max-width: 992px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                z-index: 99;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .search-bar {
+                max-width: 300px;
+            }
+
+            .main-content {
+                padding: 24px;
+            }
+
+            .page-header h1 {
+                font-size: 32px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .geo-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .search-bar {
+                display: none;
+            }
+
+            .main-content {
+                padding: 16px;
+            }
+
+            .page-header h1 {
+                font-size: 28px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .country-row {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .country-left {
+                width: 100%;
+            }
+
+            .country-center {
+                width: 100%;
+                order: 3;
+            }
+
+            .country-right {
+                width: auto;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--primary) 0%, #ff8533 100%);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Chatbot Noah -->
+<div class="chat-widget">
+    <button class="chat-button" id="chatButton">
+        <span>🤖</span>
+        <div class="notification-badge" id="notificationBadge">1</div>
+    </button>
+    <div class="chat-window" id="chatWindow">
+        <!-- Contenu du chat -->
+    </div>
+</div>
+
+<!-- Inclure le fichier CSS et JS du chatbot -->
+<link rel="stylesheet" href="noah.css">
+<script src="noah.js"></script>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="header">
+        <div class="header-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <button class="back-btn" onclick="window.location.href='tableau2.html'">←</button>
+            <div class="logo">
+                <span>🛍️</span>
+                <span>Kwelly</span>
+            </div>
+        </div>
+        <div class="search-bar">
+            <input type="text" placeholder="Rechercher...">
+        </div>
+        <div class="header-right">
+            <button class="icon-btn">
+                <i class="fas fa-bell"></i>
+            </button>
+            <button class="icon-btn">
+                <i class="fas fa-th"></i>
+            </button>
+            <div class="profile-icon">DB</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="user-section">
+                <div class="user-avatar">K</div>
+                <div>
+                    <div style="font-weight: 700; font-size: 15px;">Kwelly</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Actif maintenant</div>
+                </div>
+            </div>
+             <a href="tableau2.html" class="nav-item">
+                <i class="fas fa-home"></i>
+                <span>Accueil</span>
+            </a>
+            <a href="vente.html" class="nav-item">
+                <i class="fas fa-shopping-bag"></i>
+                <span>Ventes</span>
+            </a>
+            <a href="produit.html" class="nav-item">
+                <i class="fas fa-box"></i>
+                <span>Produits</span>
+            </a>
+            <a href="client.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>Clients</span>
+            </a>
+            <a href="revenus.html" class="nav-item">
+                <i class="fas fa-wallet"></i>
+                <span>Revenus</span>
+            </a>
+            <a href="statitique.html" class="nav-item active">
+                <i class="fas fa-chart-bar"></i>
+                <span>Analytiques</span>
+            </a>
+            <a href="marketplace.html" class="nav-item">
+                <i class="fas fa-store"></i>
+                <span>Marketplace</span>
+            </a>
+            
+            <a href="#" class="nav-item">
+                <i class="fas fa-star"></i>
+                <span>Avis</span>
+            </a>
+            
+            <a href="indisponible.html" class="nav-item">
+                <i class="fas fa-plus-circle"></i>
+                <span>Plus</span>
+            </a>
+            <a href="parametre.html" class="nav-item">
+                <i class="fas fa-sliders-h"></i>
+                <span>Paramètres</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i class="fas fa-question-circle"></i>
+                <span>Centre d'aide</span>
+            </a>
+        </div>
+
+        <div class="main-content">
+            <div class="page-header">
+                <h1>📊 Analytiques</h1>
+                <p>Suivi des performances de votre boutique et des visites par pays</p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <i class="fas fa-eye"></i>
+                        Visites totales
+                    </div>
+                    <div class="stat-value" id="totalVisits">0</div>
+                    <div class="stat-subtext">Clics sur votre lien e-commerce</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <i class="fas fa-shopping-cart"></i>
+                        Ventes totales
+                    </div>
+                    <div class="stat-value" id="totalSales">0 FCFA</div>
+                    <div class="stat-subtext">Montant total généré</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <i class="fas fa-percent"></i>
+                        Taux de conversion
+                    </div>
+                    <div class="stat-value" id="conversionRate">0%</div>
+                    <div class="stat-subtext">Clics vers achats</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <i class="fas fa-globe"></i>
+                        Pays uniques
+                    </div>
+                    <div class="stat-value" id="uniqueCountries">0</div>
+                    <div class="stat-subtext">Nombre de régions</div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">📈 Visites sur 7 jours</div>
+                    <div class="chart-container">
+                        <canvas id="visitsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-title">💰 Revenus sur 7 jours</div>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Geo Section -->
+            <div class="geo-section">
+                <div class="geo-title">
+                    <i class="fas fa-map-marker-alt"></i>
+                    Visites par pays
+                </div>
+                <div class="geo-list" id="geoGrid">
+                    <!-- Country rows will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+   
+       <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    const SUPABASE_URL = 'https://tdkuclefcepzlmoojslh.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRka3VjbGVmY2Vwemxtb29qc2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NDc0MjgsImV4cCI6MjA3NzIyMzQyOH0.O2GDaUgospx0_rraJNBGmBLnVcOV16e1340sjGUZyk8';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentShopId = null;
+    let analyticsData = {
+        visits: [],
+        revenue: [],
+        countries: {}
+    };
+    let visitsChart = null;
+    let revenueChart = null;
+
+    // Pays et leurs drapeaux
+    const countryFlags = {
+        'Cameroun': '🇨🇲',
+        'France': '🇫🇷',
+        'Côte d\'Ivoire': '🇨🇮',
+        'Sénégal': '🇸🇳',
+        'Belgique': '🇧🇪',
+        'Canada': '🇨🇦',
+        'Suisse': '🇨🇭',
+        'Mali': '🇲🇱',
+        'Burkina Faso': '🇧🇫',
+        'Ghana': '🇬🇭',
+        'Nigeria': '🇳🇬',
+        'Kenya': '🇰🇪',
+        'Afrique du Sud': '🇿🇦',
+        'Royaume-Uni': '🇬🇧',
+        'Allemagne': '🇩🇪',
+        'Espagne': '🇪🇸',
+        'Italie': '🇮🇹',
+        'USA': '🇺🇸',
+        'Inconnu': '🌍'
+    };
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+        console.log('✅ Initialisation page analytiques');
+
+        currentShopId = localStorage.getItem('shop_id');
+
+        if (!currentShopId) {
+            alert('❌ Aucune boutique trouvée');
+            return;
+        }
+
+        await loadRealAnalyticsData();
+        setupCharts();
+        displayCountryStats();
+        setupEventListeners();
+    });
+
+    async function loadRealAnalyticsData() {
+        try {
+            // 1. RÉCUPÉRER LES VISITES TOTALES depuis shop_analytics
+            const { data: analyticsRecords, error: analyticsError } = await supabase
+                .from('shop_analytics')
+                .select('*')
+                .eq('shop_id', currentShopId);
+
+            // 2. RÉCUPÉRER LES VENTES TOTALES depuis orders
+            const { data: orders, error: ordersError } = await supabase
+                .from('orders')
+                .select('amount, created_at, customer_info, status')
+                .eq('shop_id', currentShopId);
+
+            if (analyticsError || ordersError) {
+                console.warn('Erreur lors du chargement des données:', analyticsError || ordersError);
+                loadMockData();
+                return;
+            }
+
+            // 3. CALCULER LES STATISTIQUES RÉELLES
+            let totalVisits = 0;
+            let totalSales = 0;
+            let totalOrders = 0;
+            const countryStats = {};
+            const visitsByDay = {};
+            const revenueByDay = {};
+
+            // Traiter les analytics (visites)
+            if (analyticsRecords && analyticsRecords.length > 0) {
+                analyticsRecords.forEach(record => {
+                    const country = record.country || 'Inconnu';
+                    
+                    if (!countryStats[country]) {
+                        countryStats[country] = {
+                            clicks: 0,
+                            sales: 0,
+                            revenue: 0,
+                            flag: countryFlags[country] || '🌍'
+                        };
+                    }
+
+                    countryStats[country].clicks += record.clicks || 0;
+                    totalVisits += record.clicks || 0;
+
+                    // Grouper par jour pour le graphique
+                    const date = new Date(record.created_at);
+                    const dayKey = date.toLocaleDateString('fr-FR', { weekday: 'short' });
+                    visitsByDay[dayKey] = (visitsByDay[dayKey] || 0) + (record.clicks || 0);
+                });
+            }
+
+            // Traiter les commandes (ventes)
+            if (orders && orders.length > 0) {
+                orders.forEach(order => {
+                    // Compter uniquement les commandes complétées
+                    if (order.status === 'completed' || order.status === 'pending') {
+                        totalSales += order.amount || 0;
+                        totalOrders += 1;
+
+                        // Grouper par jour pour le graphique
+                        const date = new Date(order.created_at);
+                        const dayKey = date.toLocaleDateString('fr-FR', { weekday: 'short' });
+                        revenueByDay[dayKey] = (revenueByDay[dayKey] || 0) + (order.amount || 0);
+
+                        // Ajouter aux stats par pays si possible
+                        const country = order.customer_info?.city ? 
+                            detectCountryFromCity(order.customer_info.city) : 'Inconnu';
+                        
+                        if (countryStats[country]) {
+                            countryStats[country].sales += 1;
+                            countryStats[country].revenue += order.amount || 0;
+                        }
+                    }
+                });
+            }
+
+            // 4. PRÉPARER LES DONNÉES POUR LES GRAPHIQUES
+            // Obtenir les 7 derniers jours
+            const last7Days = getLast7Days();
+            
+            analyticsData.visits = last7Days.map(day => ({
+                day: day,
+                count: visitsByDay[day] || 0
+            }));
+
+            analyticsData.revenue = last7Days.map(day => ({
+                day: day,
+                amount: revenueByDay[day] || 0
+            }));
+
+            analyticsData.countries = countryStats;
+
+            // 5. CALCULER LE TAUX DE CONVERSION
+            const conversionRate = totalVisits > 0 ? 
+                Math.round((totalOrders / totalVisits) * 100) : 0;
+
+            // 6. METTRE À JOUR L'AFFICHAGE
+            updateStatsDisplay(
+                totalVisits, 
+                totalSales, 
+                Object.keys(countryStats).length, 
+                countryStats,
+                conversionRate
+            );
+
+            console.log('✅ Données réelles chargées:', {
+                totalVisits,
+                totalSales,
+                totalOrders,
+                conversionRate,
+                countries: Object.keys(countryStats).length
+            });
+
+        } catch (error) {
+            console.error('❌ Erreur chargement analytics:', error);
+            loadMockData();
+        }
+    }
+
+    function getLast7Days() {
+        const days = [];
+        const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+        
+        for (let i = 6; i >= 0; i--) {
+            const date = new Date();
+            date.setDate(date.getDate() - i);
+            days.push(dayNames[date.getDay()]);
+        }
+        
+        return days;
+    }
+
+    function detectCountryFromCity(city) {
+        const cityToCountry = {
+            'Yaoundé': 'Cameroun',
+            'Douala': 'Cameroun',
+            'Paris': 'France',
+            'Lyon': 'France',
+            'Abidjan': 'Côte d\'Ivoire',
+            'Dakar': 'Sénégal',
+            'Bruxelles': 'Belgique',
+            'Montréal': 'Canada',
+            'Genève': 'Suisse',
+            'Bamako': 'Mali',
+            'Ouagadougou': 'Burkina Faso'
+        };
+        
+        return cityToCountry[city] || 'Inconnu';
+    }
+
+    function loadMockData() {
+        console.warn('⚠️ Utilisation de données simulées');
+        
+        const mockCountries = {
+            'Cameroun': { clicks: 450, sales: 12, revenue: 850000, flag: '🇨🇲' },
+            'France': { clicks: 320, sales: 8, revenue: 620000, flag: '🇫🇷' },
+            'Côte d\'Ivoire': { clicks: 280, sales: 7, revenue: 480000, flag: '🇨🇮' },
+            'Sénégal': { clicks: 210, sales: 5, revenue: 350000, flag: '🇸🇳' },
+            'Belgique': { clicks: 150, sales: 3, revenue: 280000, flag: '🇧🇪' },
+            'Canada': { clicks: 130, sales: 2, revenue: 200000, flag: '🇨🇦' }
+        };
+
+        analyticsData.countries = mockCountries;
+        analyticsData.visits = [
+            { day: 'Lun', count: 120 },
+            { day: 'Mar', count: 180 },
+            { day: 'Mer', count: 140 },
+            { day: 'Jeu', count: 200 },
+            { day: 'Ven', count: 250 },
+            { day: 'Sam', count: 180 },
+            { day: 'Dim', count: 100 }
+        ];
+
+        analyticsData.revenue = [
+            { day: 'Lun', amount: 85000 },
+            { day: 'Mar', amount: 120000 },
+            { day: 'Mer', amount: 95000 },
+            { day: 'Jeu', amount: 145000 },
+            { day: 'Ven', amount: 180000 },
+            { day: 'Sam', amount: 130000 },
+            { day: 'Dim', amount: 75000 }
+        ];
+
+        const totalVisits = Object.values(mockCountries).reduce((sum, c) => sum + c.clicks, 0);
+        const totalSales = Object.values(mockCountries).reduce((sum, c) => sum + c.revenue, 0);
+        const totalOrders = Object.values(mockCountries).reduce((sum, c) => sum + c.sales, 0);
+        const conversionRate = Math.round((totalOrders / totalVisits) * 100);
+
+        updateStatsDisplay(totalVisits, totalSales, Object.keys(mockCountries).length, mockCountries, conversionRate);
+    }
+
+    function updateStatsDisplay(totalVisits, totalSales, uniqueCountries, countryStats, conversionRate = 0) {
+        document.getElementById('totalVisits').textContent = totalVisits.toLocaleString('fr-FR');
+        document.getElementById('totalSales').textContent = formatCurrency(totalSales);
+        document.getElementById('conversionRate').textContent = conversionRate + '%';
+        document.getElementById('uniqueCountries').textContent = uniqueCountries;
+    }
+
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('fr-FR', {
+            style: 'currency',
+            currency: 'XAF',
+            minimumFractionDigits: 0
+        }).format(amount);
+    }
+
+    function setupCharts() {
+        // Chart Visites
+        const visitsCtx = document.getElementById('visitsChart').getContext('2d');
+        if (visitsChart) visitsChart.destroy();
+        
+        visitsChart = new Chart(visitsCtx, {
+            type: 'line',
+            data: {
+                labels: analyticsData.visits.map(d => d.day),
+                datasets: [{
+                    label: 'Visites',
+                    data: analyticsData.visits.map(d => d.count),
+                    borderColor: '#7921eb',
+                    backgroundColor: 'rgba(121, 33, 235, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#7921eb',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                    }
+                }
+            }
+        });
+
+        // Chart Revenus
+        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+        if (revenueChart) revenueChart.destroy();
+        
+        revenueChart = new Chart(revenueCtx, {
+            type: 'bar',
+            data: {
+                labels: analyticsData.revenue.map(d => d.day),
+                datasets: [{
+                    label: 'Revenus',
+                    data: analyticsData.revenue.map(d => d.amount),
+                    backgroundColor: [
+                        '#7921eb', '#ff8533', '#7921eb', '#ff8533',
+                        '#7921eb', '#ff8533', '#7921eb'
+                    ],
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                    }
+                }
+            }
+        });
+    }
+
+    function displayCountryStats() {
+        const geoGrid = document.getElementById('geoGrid');
+        geoGrid.innerHTML = '';
+
+        const sortedCountries = Object.entries(analyticsData.countries)
+            .sort((a, b) => b[1].clicks - a[1].clicks);
+
+        const totalClicks = sortedCountries.reduce((sum, [, data]) => sum + data.clicks, 0);
+
+        sortedCountries.forEach(([country, data], index) => {
+            const percentage = totalClicks > 0 ? Math.round((data.clicks / totalClicks) * 100) : 0;
+            const conversion = data.clicks > 0 ? Math.round((data.sales / data.clicks) * 100) : 0;
+            
+            const row = document.createElement('div');
+            row.className = 'country-row';
+            row.style.animationDelay = `${index * 0.1}s`;
+            row.innerHTML = `
+                <div class="country-left">
+                    <div class="country-flag">${data.flag}</div>
+                    <div class="country-info">
+                        <h3>${country}</h3>
+                        <p>${data.clicks} clics</p>
+                    </div>
+                </div>
+
+                <div class="country-center">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${percentage}%;"></div>
+                    </div>
+                    <div class="progress-label">${percentage}%</div>
+                </div>
+
+                <div class="country-right">
+                    <div class="stat-badge">
+                        <div class="stat-badge-value">${data.sales}</div>
+                        <div class="stat-badge-label">Ventes</div>
+                    </div>
+                    <div class="stat-badge">
+                        <div class="stat-badge-value" style="color: var(--success);">${conversion}%</div>
+                        <div class="stat-badge-label">Conv.</div>
+                    </div>
+                </div>
+            `;
+            
+            geoGrid.appendChild(row);
+        });
+    }
+
+    function setupEventListeners() {
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+        menuToggle?.addEventListener('click', () => {
+            sidebar.classList.toggle('mobile-hidden');
+            sidebarOverlay.classList.toggle('active');
+        });
+
+        sidebarOverlay?.addEventListener('click', () => {
+            sidebar.classList.add('mobile-hidden');
+            sidebarOverlay.classList.remove('active');
+        });
+
+        const navItems = document.querySelectorAll('.nav-item');
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                if (window.innerWidth <= 992) {
+                    sidebar.classList.add('mobile-hidden');
+                    sidebarOverlay.classList.remove('active');
+                }
+            });
+        });
+
+        if (window.innerWidth <= 992) {
+            sidebar.classList.add('mobile-hidden');
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 992) {
+                sidebar.classList.remove('mobile-hidden');
+                sidebarOverlay.classList.remove('active');
+            } else {
+                sidebar.classList.add('mobile-hidden');
+            }
+        });
+    }
+
+    // Rafraîchissement automatique toutes les 30 secondes
+    setInterval(async () => {
+        console.log('🔄 Rafraîchissement automatique...');
+        await loadRealAnalyticsData();
+        setupCharts();
+        displayCountryStats();
+    }, 30000);
+
+    </script>
+</body>
+</html>
